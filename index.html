@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<meta name="viewport" content="width=device-width">
+
+<title>AI Diploma</title>
+
+<style>
+
+body{
+ font-family:Arial;
+ text-align:center;
+}
+
+video,canvas{
+ width:100%;
+ max-width:500px;
+ border-radius:10px;
+}
+
+button{
+ padding:10px;
+ margin:10px;
+ font-size:16px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>🤖 AI Vision Diploma</h2>
+
+<video id="video" autoplay></video>
+<canvas id="canvas"></canvas>
+
+<br>
+
+<button onclick="start()">Включить камеру</button>
+
+<script>
+
+const video = document.getElementById("video")
+const canvas = document.getElementById("canvas")
+const ctx = canvas.getContext("2d")
+
+async function start(){
+
+ let stream = await navigator.mediaDevices.getUserMedia({video:true})
+
+ video.srcObject = stream
+
+ setInterval(sendFrame,1200)
+}
+
+async function sendFrame(){
+
+ canvas.width = video.videoWidth
+ canvas.height = video.videoHeight
+
+ ctx.drawImage(video,0,0)
+
+ canvas.toBlob(async blob=>{
+
+  let form = new FormData()
+  form.append("file",blob)
+
+  let res = await fetch("/detect",{
+   method:"POST",
+   body:form
+  })
+
+  let data = await res.json()
+
+  draw(data)
+
+ })
+}
+
+function draw(data){
+
+ ctx.drawImage(video,0,0)
+
+ data.forEach(d=>{
+
+  let [x1,y1,x2,y2] = d.box
+
+  ctx.strokeStyle =
+   d.type=="face"?"blue":"green"
+
+  ctx.lineWidth=2
+
+  ctx.strokeRect(
+   x1,y1,
+   x2-x1,
+   y2-y1
+  )
+
+  ctx.fillStyle="white"
+  ctx.fillText(d.name,x1,y1-5)
+
+ })
+}
+
+</script>
+
+</body>
+</html>
